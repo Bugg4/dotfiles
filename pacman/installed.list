@@ -69,6 +69,7 @@ gputest
 grim
 grub
 gsmartcontrol
+gst-plugin-pipewire
 gvfs
 gvfs-mtp
 hashcat
@@ -243,6 +244,7 @@ wl-clipboard
 wlogout
 wlr-randr
 xdg-desktop-portal-hyprland
+xdotool
 xmlstarlet
 y-cruncher
 yay-bin
