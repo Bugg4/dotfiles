@@ -159,6 +159,7 @@ parallel
 pavucontrol
 perl-image-exiftool
 pi-coding-agent
+pigz
 pipes.c
 pipewire
 pipewire-pulse
