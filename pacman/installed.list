@@ -1,4 +1,5 @@
 7zip
+age
 aic94xx-firmware
 alacritty-graphics
 amd-ucode
@@ -43,7 +44,6 @@ dunst
 easyeffects
 efibootmgr
 elan-lean-bin
-electron45-bin
 entr
 esp-idf
 etckeeper
