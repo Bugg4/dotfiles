@@ -8,41 +8,45 @@
     ],
     "compaction": {
         "auto": true,
-        "prune": true,
-        "reserved": 8000,
-        "tail_turns": 4,
-        "preserve_recent_tokens": 10000
-    },
-    "agent": {
-        "compaction": {
-            "variant": "low",
-            "temperature": 0.2,
-            "prompt": "Create a precise continuation handoff, not a narrative recap. Preserve the user's current objective verbatim or faithfully, completed work, active reasoning state, exact tool results that affect decisions, files and symbols being changed, commands and parameters, errors and rejected attempts, decisions with rationale, unresolved questions, and the exact next action. Distinguish completed, active, blocked, and pending work. Never claim a file was only partially read when a completed read tool returned it. Never infer that a tool was not called if the history shows a call or error. Keep concrete measurements, IDs, paths, URLs, and configuration values. Omit conversational filler and obsolete raw output. End with a short NEXT ACTION section so the agent can continue without redoing work."
+        "buffer": 8000,
+        "keep": {
+            "tokens": 10000
         }
     },
-    "provider": {
+    "agents": {
+        "compaction": {
+            "model": "llama.cpp/qwen3.8-27b-coding#low",
+            "request": {
+                "body": {
+                    "temperature": 0.2
+                }
+            },
+            "system": "Create a precise continuation handoff, not a narrative recap. Preserve the user's current objective verbatim or faithfully, completed work, active reasoning state, exact tool results that affect decisions, files and symbols being changed, commands and parameters, errors and rejected attempts, decisions with rationale, unresolved questions, and the exact next action. Distinguish completed, active, blocked, and pending work. Never claim a file was only partially read when a completed read tool returned it. Never infer that a tool was not called if the history shows a call or error. Keep concrete measurements, IDs, paths, URLs, and configuration values. Omit conversational filler and obsolete raw output. End with a short NEXT ACTION section so the agent can continue without redoing work."
+        }
+    },
+    "providers": {
         "lmstudio": {
-            "npm": "@ai-sdk/openai-compatible",
             "name": "LM Studio (local)",
-            "options": {
+            "settings": {
                 "baseURL": "http://127.0.0.1:1234/v1"
             }
         },
         "llama.cpp": {
-            "npm": "@ai-sdk/openai-compatible",
             "name": "llama.cpp",
-            "options": {
+            "package": "aisdk:@ai-sdk/openai-compatible",
+            "settings": {
                 "baseURL": "http://127.0.0.1:8080/v1"
             },
             "models": {
                 "qwen3.8-27b": {
+                    "modelID": "qwen3.8-27b",
                     "name": "Qwen3.8 27B Q4_K_M (local/256k)",
                     "family": "qwen",
-                    "temperature": true,
-                    "reasoning": true,
-                    "tool_call": true,
-                    "interleaved": "reasoning_content",
-                    "modalities": {
+                    "compatibility": {
+                        "reasoningField": "reasoning_content"
+                    },
+                    "capabilities": {
+                        "tools": true,
                         "input": ["text"],
                         "output": ["text"]
                     },
@@ -53,13 +57,14 @@
                     }
                 },
                 "qwen3.8-27b-vram": {
+                    "modelID": "qwen3.8-27b-vram",
                     "name": "Qwen3.8 27B UD-Q3_K_XL (local/64k)",
                     "family": "qwen",
-                    "temperature": true,
-                    "reasoning": true,
-                    "tool_call": true,
-                    "interleaved": "reasoning_content",
-                    "modalities": {
+                    "compatibility": {
+                        "reasoningField": "reasoning_content"
+                    },
+                    "capabilities": {
+                        "tools": true,
                         "input": ["text"],
                         "output": ["text"]
                     },
@@ -70,13 +75,14 @@
                     }
                 },
                 "qwen3.8-27b-coding": {
+                    "modelID": "qwen3.8-27b-coding",
                     "name": "Qwen3.8 27B UD-Q3_K_XL + MTP (local/56k)",
                     "family": "qwen",
-                    "temperature": true,
-                    "reasoning": true,
-                    "tool_call": true,
-                    "interleaved": "reasoning_content",
-                    "modalities": {
+                    "compatibility": {
+                        "reasoningField": "reasoning_content"
+                    },
+                    "capabilities": {
+                        "tools": true,
                         "input": ["text"],
                         "output": ["text"]
                     },
@@ -90,16 +96,17 @@
         }
     },
     "mcp": {
-        "pdf_reader": {
+        "servers": {
+            "pdf_reader": {
             "type": "local",
             "command": [
                 "npx",
                 "-y",
                 "@sylphx/pdf-reader-mcp"
             ],
-            "enabled": true
-        },
-        "playwright": {
+            "disabled": false
+            },
+            "playwright": {
             "type": "local",
             "command": [
                 "npx",
@@ -108,12 +115,13 @@
                 "--executable-path",
                 "/opt/brave-bin/brave"
             ],
-            "enabled": true
+            "disabled": false
+            }
         }
     },
-    "plugin": [
-        "@tarquinen/opencode-dcp@latest",
-        "opencode-lmstudio@latest",
-        "./local-plugins/filter-lmstudio-embeddings.ts"
+    "plugins": [
+        "-@tarquinen/opencode-dcp",
+        "-opencode-dcp",
+        "-opencode-lmstudio"
     ]
 }

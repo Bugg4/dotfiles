@@ -3,6 +3,27 @@
 
 shopt -s histappend checkwinsize
 
+# Remember the last visited directory across shells.
+__last_dir_file=${XDG_STATE_HOME:-$HOME/.local/state}/bash/lastdir
+
+__save_last_dir() {
+  [[ ${__last_dir_saved:-} == "$PWD" ]] && return
+  __last_dir_saved=$PWD
+  mkdir -p -- "${__last_dir_file%/*}"
+  printf '%s\n' "$PWD" > "$__last_dir_file"
+}
+
+__restore_last_dir() {
+  # Only jump when the shell starts in $HOME, so terminals opened on a
+  # specific directory ("Open Terminal Here", VSCode, ...) keep it.
+  [[ $PWD == "$HOME" && -r $__last_dir_file ]] || return
+  local dir
+  IFS= read -r dir < "$__last_dir_file" || return
+  [[ -n $dir && $dir != "$HOME" && -d $dir ]] && cd "$dir"
+}
+
+__restore_last_dir
+
 __is_vscode() {
   [[ ${TERM_PROGRAM:-} == vscode ]]
 }
@@ -21,6 +42,7 @@ fi
 __prompt_update() {
   history -a
   PS1_CWD=$PWD
+  __save_last_dir
 }
 PROMPT_COMMAND=__prompt_update
 PS1='\n\[\e[2m\]${PS1_CWD}\n\[\e[0;1m\]\u\[\e[0;2m\]@\[\e[0m\]\h\[\e[2m\]$(__git_ps1)> \[\e[0m\]'

@@ -4,146 +4,121 @@
     "compaction": {
         // Subscription profile: context reduction stays user-triggered.
         "auto": false,
-        "prune": false,
-        "reserved": 32000
+        "buffer": 32000
     },
-    "agent": {
-        // Delegated work uses the subscription model; primary agents keep the
-        // model selected by the active profile.
-        "general": {
-            "model": "commandcode/muse-spark-1.3-contributor",
-            "variant": "xhigh"
-        },
-        "explore": {
-            "model": "commandcode/muse-spark-1.3-contributor",
-            "variant": "xhigh"
-        },
+    "agents": {
+        // The old CommandCode provider plugin is V1-only and is disabled below.
+        // These agents therefore inherit the active session model in V2.
         "debater": {
-            "model": "commandcode/muse-spark-1.3-contributor",
-            "variant": "xhigh"
+            "mode": "subagent"
         }
     },
-    "permission": {
+    "permissions": [
         // READ: allow everything except sensitive (last match wins, so broad first, denies last).
         // NOTE: explicit "*" allow overrides the built-in .env deny, so .env denies are re-added below.
-        "read": {
-            "*": "allow",
-            "*.kdbx": "deny",
-            "*keepass*": "deny",
-            "*KeePass*": "deny",
-            "~/documents/keepass/*": "deny",
-            "~/.ssh/*": "deny",
-            "~/.gnupg/*": "deny",
-            "~/.git-credentials": "deny",
-            "*.pem": "deny",
-            "*id_rsa*": "deny",
-            "*id_ed25519*": "deny",
-            "*.env": "deny",
-            "*.env.*": "deny",
-            "*.env.example": "allow"
-        },
+        { "action": "read", "resource": "*", "effect": "allow" },
+        { "action": "read", "resource": "*.kdbx", "effect": "deny" },
+        { "action": "read", "resource": "*keepass*", "effect": "deny" },
+        { "action": "read", "resource": "*KeePass*", "effect": "deny" },
+        { "action": "read", "resource": "~/documents/keepass/*", "effect": "deny" },
+        { "action": "read", "resource": "~/.ssh/*", "effect": "deny" },
+        { "action": "read", "resource": "~/.gnupg/*", "effect": "deny" },
+        { "action": "read", "resource": "~/.git-credentials", "effect": "deny" },
+        { "action": "read", "resource": "*.pem", "effect": "deny" },
+        { "action": "read", "resource": "*id_rsa*", "effect": "deny" },
+        { "action": "read", "resource": "*id_ed25519*", "effect": "deny" },
+        { "action": "read", "resource": "*.env", "effect": "deny" },
+        { "action": "read", "resource": "*.env.*", "effect": "deny" },
+        { "action": "read", "resource": "*.env.example", "effect": "allow" },
         // WRITE (covers edit/write/patch): same policy as read.
-        "edit": {
-            "*": "allow",
-            "*.kdbx": "deny",
-            "*keepass*": "deny",
-            "*KeePass*": "deny",
-            "~/documents/keepass/*": "deny",
-            "~/.ssh/*": "deny",
-            "~/.gnupg/*": "deny",
-            "~/.git-credentials": "deny",
-            "*.pem": "deny",
-            "*id_rsa*": "deny",
-            "*id_ed25519*": "deny",
-            "*.env": "deny",
-            "*.env.*": "deny",
-            "*.env.example": "allow"
-        },
-        "glob": "allow",
-        "grep": "allow",
-        "lsp": "allow",
-        "skill": {
-            "*": "allow",
-            "deep-research": "ask"
-        },
-        "todowrite": "allow",
-        "question": "allow",
-        "webfetch": "allow",
-        "websearch": "allow",
+        { "action": "edit", "resource": "*", "effect": "allow" },
+        { "action": "edit", "resource": "*.kdbx", "effect": "deny" },
+        { "action": "edit", "resource": "*keepass*", "effect": "deny" },
+        { "action": "edit", "resource": "*KeePass*", "effect": "deny" },
+        { "action": "edit", "resource": "~/documents/keepass/*", "effect": "deny" },
+        { "action": "edit", "resource": "~/.ssh/*", "effect": "deny" },
+        { "action": "edit", "resource": "~/.gnupg/*", "effect": "deny" },
+        { "action": "edit", "resource": "~/.git-credentials", "effect": "deny" },
+        { "action": "edit", "resource": "*.pem", "effect": "deny" },
+        { "action": "edit", "resource": "*id_rsa*", "effect": "deny" },
+        { "action": "edit", "resource": "*id_ed25519*", "effect": "deny" },
+        { "action": "edit", "resource": "*.env", "effect": "deny" },
+        { "action": "edit", "resource": "*.env.*", "effect": "deny" },
+        { "action": "edit", "resource": "*.env.example", "effect": "allow" },
+        { "action": "glob", "resource": "*", "effect": "allow" },
+        { "action": "grep", "resource": "*", "effect": "allow" },
+        { "action": "skill", "resource": "*", "effect": "allow" },
+        { "action": "skill", "resource": "deep-research", "effect": "ask" },
+        { "action": "todowrite", "resource": "*", "effect": "allow" },
+        { "action": "question", "resource": "*", "effect": "allow" },
+        { "action": "webfetch", "resource": "*", "effect": "allow" },
+        { "action": "websearch", "resource": "*", "effect": "allow" },
         // Allow working outside the session cwd without asking, except sensitive paths.
         // Required for "read/write whatever as non-root user" (e.g. /tmp, other checkouts).
-        "external_directory": {
-            "*": "allow",
-            "/tmp": "allow",
-            "/tmp/*": "allow",
-            "*.kdbx": "deny",
-            "*keepass*": "deny",
-            "*KeePass*": "deny",
-            "~/documents/keepass/*": "deny",
-            "~/.ssh/*": "deny",
-            "~/.gnupg/*": "deny",
-            "~/.git-credentials": "deny",
-            "*.pem": "deny",
-            "*id_rsa*": "deny",
-            "*id_ed25519*": "deny",
-            "*.env": "deny",
-            "*.env.*": "deny",
-            "*.env.example": "allow"
-        },
-        // Permissive bash: allow by default, ask for privileged/destructive.
+        { "action": "external_directory", "resource": "*", "effect": "allow" },
+        { "action": "external_directory", "resource": "/tmp", "effect": "allow" },
+        { "action": "external_directory", "resource": "/tmp/*", "effect": "allow" },
+        { "action": "external_directory", "resource": "*.kdbx", "effect": "deny" },
+        { "action": "external_directory", "resource": "*keepass*", "effect": "deny" },
+        { "action": "external_directory", "resource": "*KeePass*", "effect": "deny" },
+        { "action": "external_directory", "resource": "~/documents/keepass/*", "effect": "deny" },
+        { "action": "external_directory", "resource": "~/.ssh/*", "effect": "deny" },
+        { "action": "external_directory", "resource": "~/.gnupg/*", "effect": "deny" },
+        { "action": "external_directory", "resource": "~/.git-credentials", "effect": "deny" },
+        { "action": "external_directory", "resource": "*.pem", "effect": "deny" },
+        { "action": "external_directory", "resource": "*id_rsa*", "effect": "deny" },
+        { "action": "external_directory", "resource": "*id_ed25519*", "effect": "deny" },
+        { "action": "external_directory", "resource": "*.env", "effect": "deny" },
+        { "action": "external_directory", "resource": "*.env.*", "effect": "deny" },
+        { "action": "external_directory", "resource": "*.env.example", "effect": "allow" },
+        // Permissive shell: allow by default, ask for privileged/destructive.
         // Last match wins: "*" first, asks next, safe /tmp re-allows LAST.
-        // Deletion model: relative paths (= session cwd) stay allowed via base "*";
-        // absolute paths outside /tmp ask; absolute /tmp paths re-allowed at the end.
-        // Limitation: an absolute path inside the cwd (e.g. "rm /home/marco/proj/file"
-        // while cwd is /home/marco/proj) still asks — use relative paths for cwd deletes.
-        "bash": {
-            "*": "allow",
-            "sudo *": "ask",
-            "su *": "ask",
-            "doas *": "ask",
-            "run0 *": "ask",
-            "chmod *": "ask",
-            "chown *": "ask",
-            "chattr *": "ask",
-            "setfacl *": "ask",
-            "dd *": "ask",
-            "mkfs*": "ask",
-            "fdisk *": "ask",
-            "parted *": "ask",
-            "wipefs *": "ask",
-            "blkdiscard *": "ask",
-            "shutdown*": "ask",
-            "reboot*": "ask",
-            "halt*": "ask",
-            "poweroff*": "ask",
-            "git push*": "ask",
-            // Absolute deletes outside safe dirs -> ask (both bare "rm /x" and flagged "rm -rf /x" forms).
-            "rm /*": "ask",
-            "rm * /*": "ask",
-            "rm ~*": "ask",
-            "rm * ~*": "ask",
-            "rm $HOME*": "ask",
-            "rm * $HOME*": "ask",
-            "rmdir /*": "ask",
-            "rmdir * /*": "ask",
-            "rmdir ~*": "ask",
-            "rmdir * ~*": "ask",
-            "unlink /*": "ask",
-            "unlink * /*": "ask",
-            "shred *": "ask",
-            "trash *": "ask",
-            "gio trash *": "ask",
-            // Safe deletes: /tmp re-allowed LAST so they override the asks above.
-            "rm /tmp*": "allow",
-            "rm * /tmp*": "allow",
-            "rm $TMPDIR*": "allow",
-            "rm * $TMPDIR*": "allow",
-            "rmdir /tmp*": "allow",
-            "rmdir * /tmp*": "allow",
-            "unlink /tmp*": "allow",
-            "unlink * /tmp*": "allow"
-        }
-    },
+        { "action": "shell", "resource": "*", "effect": "allow" },
+        { "action": "shell", "resource": "sudo *", "effect": "ask" },
+        { "action": "shell", "resource": "su *", "effect": "ask" },
+        { "action": "shell", "resource": "doas *", "effect": "ask" },
+        { "action": "shell", "resource": "run0 *", "effect": "ask" },
+        { "action": "shell", "resource": "chmod *", "effect": "ask" },
+        { "action": "shell", "resource": "chown *", "effect": "ask" },
+        { "action": "shell", "resource": "chattr *", "effect": "ask" },
+        { "action": "shell", "resource": "setfacl *", "effect": "ask" },
+        { "action": "shell", "resource": "dd *", "effect": "ask" },
+        { "action": "shell", "resource": "mkfs*", "effect": "ask" },
+        { "action": "shell", "resource": "fdisk *", "effect": "ask" },
+        { "action": "shell", "resource": "parted *", "effect": "ask" },
+        { "action": "shell", "resource": "wipefs *", "effect": "ask" },
+        { "action": "shell", "resource": "blkdiscard *", "effect": "ask" },
+        { "action": "shell", "resource": "shutdown*", "effect": "ask" },
+        { "action": "shell", "resource": "reboot*", "effect": "ask" },
+        { "action": "shell", "resource": "halt*", "effect": "ask" },
+        { "action": "shell", "resource": "poweroff*", "effect": "ask" },
+        { "action": "shell", "resource": "git push*", "effect": "ask" },
+        // Absolute deletes outside safe dirs -> ask (both bare "rm /x" and flagged "rm -rf /x" forms).
+        { "action": "shell", "resource": "rm /*", "effect": "ask" },
+        { "action": "shell", "resource": "rm * /*", "effect": "ask" },
+        { "action": "shell", "resource": "rm ~*", "effect": "ask" },
+        { "action": "shell", "resource": "rm * ~*", "effect": "ask" },
+        { "action": "shell", "resource": "rm $HOME*", "effect": "ask" },
+        { "action": "shell", "resource": "rm * $HOME*", "effect": "ask" },
+        { "action": "shell", "resource": "rmdir /*", "effect": "ask" },
+        { "action": "shell", "resource": "rmdir * /*", "effect": "ask" },
+        { "action": "shell", "resource": "rmdir ~*", "effect": "ask" },
+        { "action": "shell", "resource": "rmdir * ~*", "effect": "ask" },
+        { "action": "shell", "resource": "unlink /*", "effect": "ask" },
+        { "action": "shell", "resource": "unlink * /*", "effect": "ask" },
+        { "action": "shell", "resource": "shred *", "effect": "ask" },
+        { "action": "shell", "resource": "trash *", "effect": "ask" },
+        { "action": "shell", "resource": "gio trash *", "effect": "ask" },
+        // Safe deletes: /tmp re-allowed LAST so they override the asks above.
+        { "action": "shell", "resource": "rm /tmp*", "effect": "allow" },
+        { "action": "shell", "resource": "rm * /tmp*", "effect": "allow" },
+        { "action": "shell", "resource": "rm $TMPDIR*", "effect": "allow" },
+        { "action": "shell", "resource": "rm * $TMPDIR*", "effect": "allow" },
+        { "action": "shell", "resource": "rmdir /tmp*", "effect": "allow" },
+        { "action": "shell", "resource": "rmdir * /tmp*", "effect": "allow" },
+        { "action": "shell", "resource": "unlink /tmp*", "effect": "allow" },
+        { "action": "shell", "resource": "unlink * /tmp*", "effect": "allow" }
+    ],
     "formatter": true,
     "watcher": {
         "ignore": [
@@ -160,24 +135,25 @@
         ]
     },
     "mcp": {
-        "lean-lsp": {
+        "servers": {
+            "lean-lsp": {
             "type": "local",
             "command": [
                 "uvx",
                 "lean-lsp-mcp"
             ],
-            "enabled": true
-        },
-        "pdf_reader": {
+            "disabled": false
+            },
+            "pdf_reader": {
             "type": "local",
             "command": [
                 "npx",
                 "-y",
                 "@sylphx/pdf-reader-mcp"
             ],
-            "enabled": true
-        },
-        "playwright": {
+            "disabled": false
+            },
+            "playwright": {
             "type": "local",
             "command": [
                 "npx",
@@ -186,12 +162,17 @@
                 "--executable-path",
                 "/opt/brave-bin/brave"
             ],
-            "enabled": true
+            "disabled": false
+            }
         }
     },
-    "plugin": [
-        "@tarquinen/opencode-dcp@latest",
-        "opencode-lmstudio@latest",
-        "./local-plugins/filter-lmstudio-embeddings.ts"
+    "plugins": [
+        // V1-only plugins are intentionally disabled in V2. LM Studio now has
+        // built-in model discovery and embedding filtering.
+        "-@tarquinen/opencode-dcp",
+        "-opencode-dcp",
+        "-opencode-lmstudio",
+        "-github:Bugg4/opencode-commandcode-provider",
+        "file:///home/marco/dev/opencode-commandcode-provider"
     ]
 }

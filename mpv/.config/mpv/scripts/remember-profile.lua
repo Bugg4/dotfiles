@@ -47,9 +47,31 @@ mp.register_event("file-loaded", function()
     end
 end)
 
+-- Friendly OSD labels for manual profile switches (bound in input.conf)
+local labels = {
+    EWA_LANCZOSSHARP = "EWA LanczosSharp (standard high-quality scaling)",
+    SPLINE64         = "Spline64 (smooth scaling)",
+    HAASNSOFT        = "haasnsoft (very soft scaling)",
+    NEAREST          = "Nearest (no interpolation - pixel art / images)",
+    VANILLA          = "Vanilla (bilinear, deband off)",
+    NNEDI3_32        = "NNEDI3 nns64 win8x6 (edge-directed luma upscale)",
+    ART_CNN          = "ArtCNN C4F16 (neutral luma doubler, light)",
+    ART_CNN_DS       = "ArtCNN C4F16 DS (denoise + sharpen)",
+    ART_CNN_DN       = "ArtCNN C4F16 DN (denoise + soften / AA)",
+    ART_CNN32        = "ArtCNN C4F32 (neutral luma doubler, heavy)",
+    ART_CNN32_DS     = "ArtCNN C4F32 DS (denoise + sharpen, heavy)",
+    ART_CNN32_DN     = "ArtCNN C4F32 DN (denoise + soften / AA, heavy)",
+    ANIME4K_A        = "Anime4K Mode A (most 1080p anime)",
+    ANIME4K_B        = "Anime4K Mode B (most 720p anime)",
+    ANIME4K_C        = "Anime4K Mode C (480p / heavily degraded anime)",
+    ANIME4K_AA       = "Anime4K Mode A+A (stronger, needs x2+ upscale)",
+    ANIME4K_BB       = "Anime4K Mode B+B (stronger, needs x2+ upscale)",
+    ANIME4K_CA       = "Anime4K Mode C+A (stronger, needs x2+ upscale)",
+}
+
 mp.register_script_message("apply", function(name)
     if not name or name == "" then return end
     mp.commandv("apply-profile", name)
     write_state(name)
-    mp.osd_message("profile: " .. name, 1)
+    mp.osd_message(labels[name] or ("Profile: " .. name), 2)
 end)

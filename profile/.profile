@@ -4,6 +4,12 @@
 export SCREENSHOTS_DIR="$HOME/images/screenshots"
 export DOCUMENTS_DIR="$HOME/documents"
 export DOWNLOADS_DIR="$HOME/downloads"
+export KB_ROOT="$HOME/notes" # knowledge base root
+
+# memoryfield-tool semantic search: local llama.cpp embeddings server
+# (llama-embed.service, source build linked against system CUDA)
+export MEMORYFIELD_EMBED_BASE_URL="http://127.0.0.1:8090/v1"
+export MEMORYFIELD_EMBED_MODEL="nomic-embed-text-v1.5"
 
 # XDG base directories. XDG_RUNTIME_DIR is intentionally left to logind.
 export XDG_CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"

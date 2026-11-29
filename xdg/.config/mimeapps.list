@@ -64,6 +64,7 @@ video/x-msvideo=mpv.desktop;
 x-scheme-handler/discord=vesktop.desktop;
 x-scheme-handler/http=brave-browser.desktop;
 x-scheme-handler/https=brave-browser.desktop;
+x-scheme-handler/claude-cli=claude-code-url-handler.desktop
 
 [Removed Associations]
 inode/directory=thunar.desktop;
