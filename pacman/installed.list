@@ -26,7 +26,6 @@ chafa
 chntpw
 claude-code
 cloudflared
-comfy-desktop
 command-code
 copyparty
 cowsay
@@ -129,7 +128,6 @@ mpv
 msedit
 mtools
 nano
-nanobind
 nb
 ncdu
 neovim
@@ -171,14 +169,11 @@ pnpm
 podman
 protonup-qt-bin
 pstoedit
-python-build
-python-installer
 python-matplotlib
 python-pandas
 python-psutil
 python-pyaml
 python-pyftpdlib
-python-scikit-build-core
 python-tinycss2
 qbittorrent
 qdirstat
