@@ -130,7 +130,6 @@ mtools
 nano
 nb
 ncdu
-neovim
 nethogs
 networkmanager
 nmap
@@ -209,7 +208,6 @@ tidy
 timeshift
 tinyxxd
 tldr
-tmux
 torbrowser-launcher
 torsocks
 trash-cli
