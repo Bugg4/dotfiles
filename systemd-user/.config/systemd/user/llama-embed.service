@@ -1,0 +1,22 @@
+[Unit]
+Description=llama.cpp embeddings server for memoryfield-tool (nomic-embed-text-v1.5)
+
+[Service]
+Type=simple
+Environment=LD_LIBRARY_PATH=%h/dev/llama.cpp/build-sm120-fa-all/bin
+ExecStart=%h/dev/llama.cpp/build-sm120-fa-all/bin/llama-server \
+    --model %h/.lmstudio/models/nomic-ai/nomic-embed-text-v1.5-GGUF/nomic-embed-text-v1.5-f16.gguf \
+    --alias nomic-embed-text-v1.5 \
+    --embedding \
+    --pooling mean \
+    --batch-size 2048 \
+    --ubatch-size 2048 \
+    --ctx-size 8192 \
+    --gpu-layers auto \
+    --host 127.0.0.1 \
+    --port 8090
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=default.target

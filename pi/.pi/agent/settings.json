@@ -1,0 +1,17 @@
+{
+  "lastChangelogVersion": "0.84.2",
+  "theme": "dark",
+  "defaultProvider": "opencode-go",
+  "defaultModel": "ox-alpha-free",
+  "defaultThinkingLevel": "max",
+  "compaction": {
+    "enabled": false
+  },
+  "doubleEscapeAction": "tree",
+  "packages": [
+    "npm:pi-mcp-adapter",
+    "npm:pi-subagents",
+    "npm:context-mode",
+    "npm:@juanibiapina/pi-powerbar"
+  ]
+}
