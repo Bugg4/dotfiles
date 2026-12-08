@@ -3,17 +3,14 @@ import Quickshell.Wayland
 import Quickshell.Services.Mpris
 import Quickshell.Hyprland
 import Quickshell.Io
+import Quickshell.Services.Pipewire
+import Quickshell.Services.SystemTray
+import Quickshell.Widgets
+import Quickshell.Bluetooth
 import QtQuick
 import QtQuick.Layouts
 
 ShellRoot {
-    // Calendar Terminal Trigger
-    Process {
-        id: calProcess
-        command: ["alacritty", "-e", "sh", "-c", "cal; read"]
-    }
-
-
     PanelWindow {
         id: panel
         anchors {
@@ -41,17 +38,26 @@ ShellRoot {
             readonly property string iconFont: "JetBrainsMono Nerd Font"
         }
 
+        // Active media player: prefer the one currently playing
+        readonly property var player: Mpris.players.values.find(p => p.isPlaying) || Mpris.players.values[0] || null
+
+        // Window class -> icon (keys lowercase, lookup is case-insensitive)
         function getIcon(cls) {
             const icons = {
-                "Brave-browser": "󰈹",
-                "Alacritty": "󰆍",
+                "brave-browser": "󰈹",
+                "alacritty": "󰆍",
                 "code-oss": "󰨞",
                 "discord": "󰙯",
-                "Spotify": "",
+                "spotify": "",
                 "thunar": "󰉋",
-                "pavucontrol": "󰓃"
+                "pavucontrol": "󰓃",
+                "com.microsoft.vscode": "󰨞",
+                "org.kde.dolphin": "󰉋",
+                "dolphin": "󰉋",
+                "fsearch": "󰍉",
+                "mpv": "󰐹"
             };
-            return icons[cls] || "󰖲";
+            return icons[(cls || "").toLowerCase()] || "󰖲";
         }
 
         // Helper to format tooltips with styled keys
@@ -61,9 +67,9 @@ ShellRoot {
             for (var i = 0; i < lines.length; i++) {
                 var line = lines[i];
                 if (isAudio && i === 0 && line.indexOf(":") === -1) {
-                    lines[i] = "<font color='#F59A4C'><b>" + line + "</b></font>";
+                    lines[i] = "<font color='" + Colors.accent + "'><b>" + line + "</b></font>";
                 } else {
-                    lines[i] = line.replace(/^([^:\n]+:)/, "<font color='#F59A4C'><b>$1</b></font>");
+                    lines[i] = line.replace(/^([^:\n]+:)/, "<font color='" + Colors.accent + "'><b>$1</b></font>");
                 }
             }
             return lines.join("<br>");
@@ -125,7 +131,7 @@ ShellRoot {
                 width: 130
                 height: parent.height
 
-                property var currentPlayer: Mpris.players.values[0] || null
+                property var currentPlayer: panel.player
 
                 Row {
                     spacing: 24
@@ -134,26 +140,21 @@ ShellRoot {
 
                     // Previous button
                     Text {
+                        readonly property bool enabled_: !!mediaControlsContainer.currentPlayer && mediaControlsContainer.currentPlayer.canGoPrevious
                         text: "󰒮"
                         color: Colors.accent
                         font.pixelSize: 20
                         font.family: globals.iconFont
                         anchors.verticalCenter: parent.verticalCenter
                         verticalAlignment: Text.AlignVCenter
-                        opacity: mediaControlsContainer.currentPlayer && mediaControlsContainer.currentPlayer.canGoPrevious ? 1.0 : 0.5
+                        opacity: !enabled_ ? 0.5 : (previousMouse.containsMouse ? 0.8 : 1.0)
 
                         MouseArea {
+                            id: previousMouse
                             anchors.fill: parent
                             cursorShape: Qt.PointingHandCursor
-                            onClicked: {
-                                if (mediaControlsContainer.currentPlayer && mediaControlsContainer.currentPlayer.canGoPrevious) {
-                                    mediaControlsContainer.currentPlayer.previous();
-                                }
-                            }
                             hoverEnabled: true
-                            onEntered: if (mediaControlsContainer.currentPlayer && mediaControlsContainer.currentPlayer.canGoPrevious)
-                                parent.opacity = 0.8
-                            onExited: parent.opacity = mediaControlsContainer.currentPlayer && mediaControlsContainer.currentPlayer.canGoPrevious ? 1.0 : 0.5
+                            onClicked: if (parent.enabled_) mediaControlsContainer.currentPlayer.previous()
                         }
                     }
 
@@ -165,8 +166,10 @@ ShellRoot {
                         font.family: globals.iconFont
                         anchors.verticalCenter: parent.verticalCenter
                         verticalAlignment: Text.AlignVCenter
+                        opacity: playMouse.containsMouse ? 0.8 : 1.0
 
                         MouseArea {
+                            id: playMouse
                             anchors.fill: parent
                             cursorShape: Qt.PointingHandCursor
                             onClicked: {
@@ -183,33 +186,26 @@ ShellRoot {
                                 }
                             }
                             hoverEnabled: true
-                            onEntered: parent.opacity = 0.8
-                            onExited: parent.opacity = 1.0
                         }
                     }
 
                     // Next button
                     Text {
+                        readonly property bool enabled_: !!mediaControlsContainer.currentPlayer && mediaControlsContainer.currentPlayer.canGoNext
                         text: "󰒭"
                         color: Colors.accent
                         font.pixelSize: 20
                         font.family: globals.iconFont
                         anchors.verticalCenter: parent.verticalCenter
                         verticalAlignment: Text.AlignVCenter
-                        opacity: mediaControlsContainer.currentPlayer && mediaControlsContainer.currentPlayer.canGoNext ? 1.0 : 0.5
+                        opacity: !enabled_ ? 0.5 : (nextMouse.containsMouse ? 0.8 : 1.0)
 
                         MouseArea {
+                            id: nextMouse
                             anchors.fill: parent
                             cursorShape: Qt.PointingHandCursor
-                            onClicked: {
-                                if (mediaControlsContainer.currentPlayer && mediaControlsContainer.currentPlayer.canGoNext) {
-                                    mediaControlsContainer.currentPlayer.next();
-                                }
-                            }
                             hoverEnabled: true
-                            onEntered: if (mediaControlsContainer.currentPlayer && mediaControlsContainer.currentPlayer.canGoNext)
-                                parent.opacity = 0.8
-                            onExited: parent.opacity = mediaControlsContainer.currentPlayer && mediaControlsContainer.currentPlayer.canGoNext ? 1.0 : 0.5
+                            onClicked: if (parent.enabled_) mediaControlsContainer.currentPlayer.next()
                         }
                     }
                 }
@@ -235,14 +231,7 @@ ShellRoot {
                 width: parent.width / 3 - 20
                 height: parent.height
 
-                property var currentPlayer: Mpris.players.values[0] || null
-
-                // Function to truncate text
-                function truncateText(text, maxLength) {
-                    if (text.length <= maxLength)
-                        return text;
-                    return text.substring(0, maxLength) + "...";
-                }
+                property var currentPlayer: panel.player
 
                 Row {
                     spacing: 10
@@ -261,22 +250,15 @@ ShellRoot {
 
                     Text {
                         text: {
-                            if (mediaInfo.currentPlayer && mediaInfo.currentPlayer.metadata) {
-                                var artist = mediaInfo.currentPlayer.metadata["xesam:artist"] || "";
-                                var title = mediaInfo.currentPlayer.metadata["xesam:title"] || "";
-
-                                if (Array.isArray(artist)) {
-                                    artist = artist.join(", ");
-                                }
-
-                                var fullText = "";
-                                if (artist && title) {
-                                    fullText = artist + " - " + title;
-                                }
-                                return mediaInfo.truncateText(fullText, 50);
-                            }
-                            return "No media playing";
+                            const p = mediaInfo.currentPlayer;
+                            if (!p) return "No media playing";
+                            const artist = p.trackArtist || "";
+                            const title = p.trackTitle || "";
+                            if (artist && title) return artist + " - " + title;
+                            return title || p.identity || "";
                         }
+                        width: mediaInfo.width - 45
+                        elide: Text.ElideRight
                         color: Colors.text
                         font.pixelSize: 16
                         font.family: globals.fontFamily
@@ -293,7 +275,7 @@ ShellRoot {
                 spacing: 12
 
                 Repeater {
-                    model: 5 // Number of workspaces
+                    model: 4 // Number of workspaces (matches SUPER+1..4)
 
                     Rectangle {
                         width: (Hyprland.focusedWorkspace && Hyprland.focusedWorkspace.id === (index + 1)) ? 40 : 20
@@ -321,7 +303,7 @@ ShellRoot {
                             id: wsMouseArea
                             anchors.fill: parent
                             hoverEnabled: true
-                            onClicked: Hyprland.dispatch("workspace " + (index + 1))
+                            onClicked: Hyprland.dispatch("hl.dsp.focus({ workspace = " + (index + 1) + " })")
                         }
 
                         // Peek Popup (Uniform Style)
@@ -393,14 +375,99 @@ ShellRoot {
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 15
 
-                Timer {
-                    interval: 1000
-                    running: true
-                    repeat: true
-                    onTriggered: {
-                        timeHour.text = (new Date()).toLocaleString(Qt.locale("it_IT"), "HH:mm:ss");
-                        timeText.text = panel.capitalize((new Date()).toLocaleString(Qt.locale("it_IT"), "dddd dd/MM/yy"));
+                SystemClock {
+                    id: clock
+                    precision: SystemClock.Seconds
+                }
+
+                // System Tray
+                Row {
+                    id: tray
+                    spacing: 10
+                    visible: SystemTray.items.values.length > 0
+                    anchors.verticalCenter: parent.verticalCenter
+
+                    Repeater {
+                        model: SystemTray.items
+
+                        Item {
+                            id: trayItem
+                            required property var modelData
+                            width: 22
+                            height: 40
+
+                            IconImage {
+                                anchors.centerIn: parent
+                                implicitSize: 18
+                                opacity: trayMouse.containsMouse ? 0.6 : 1.0
+                                source: {
+                                    // Some apps (e.g. Steam) pass an icon theme path; load the file directly
+                                    const icon = trayItem.modelData.icon;
+                                    if (icon.includes("?path=")) {
+                                        const [name, path] = icon.split("?path=");
+                                        return "file://" + path + "/" + name.slice(name.lastIndexOf("/") + 1);
+                                    }
+                                    return icon;
+                                }
+                            }
+
+                            MouseArea {
+                                id: trayMouse
+                                anchors.fill: parent
+                                acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
+                                cursorShape: Qt.PointingHandCursor
+                                hoverEnabled: true
+                                onClicked: mouse => {
+                                    const item = trayItem.modelData;
+                                    if (mouse.button === Qt.MiddleButton) {
+                                        item.secondaryActivate();
+                                    } else if (mouse.button === Qt.RightButton || item.onlyMenu) {
+                                        if (item.hasMenu) {
+                                            const pos = trayItem.mapToItem(null, 0, 0);
+                                            item.display(panel, pos.x, pos.y);
+                                        }
+                                    } else {
+                                        item.activate();
+                                    }
+                                }
+                                onWheel: wheel => trayItem.modelData.scroll(wheel.angleDelta.y, false)
+                            }
+
+                            // Tray Tooltip (Uniform Style)
+                            Rectangle {
+                                readonly property string label: trayItem.modelData.tooltipTitle || trayItem.modelData.title || trayItem.modelData.id
+                                visible: trayMouse.containsMouse && label !== ""
+                                anchors.bottom: parent.top
+                                anchors.bottomMargin: 12
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                width: trayTooltipText.implicitWidth + 24
+                                height: trayTooltipText.implicitHeight + 16
+                                color: Colors.base
+                                border.color: Colors.accent
+                                border.width: 1
+                                radius: 8
+                                z: 100
+
+                                Text {
+                                    id: trayTooltipText
+                                    anchors.centerIn: parent
+                                    text: parent.label
+                                    color: Colors.text
+                                    font.pixelSize: 12
+                                    font.family: globals.fontFamily
+                                }
+                            }
+                        }
                     }
+                }
+
+                // Separator (hidden with an empty tray)
+                Rectangle {
+                    visible: tray.visible
+                    width: 2
+                    height: 30
+                    color: Colors.separator
+                    anchors.verticalCenter: parent.verticalCenter
                 }
 
                 // Network
@@ -603,97 +670,49 @@ ShellRoot {
                         spacing: 8
                         anchors.centerIn: parent
 
-                        property string volumeLevel: ""
-                        property bool muted: false
-                        property bool isToggling: false
-                        property string btText: ""
-                        property string btIcon: ""
-                        property bool btConnected: false
+                        // Volume / mute from PipeWire (default output, follows device changes)
+                        readonly property var sink: Pipewire.defaultAudioSink
+                        readonly property bool muted: !!sink && !!sink.audio && sink.audio.muted
+                        readonly property int volumePercent: sink && sink.audio ? Math.round(sink.audio.volume * 100) : -1
 
-                        Process {
-                            id: volumeProcess
-                            running: true
-                            command: ["bash", "-c", "pactl subscribe | grep --line-buffered \"Event 'change' on sink\" | while read -r line; do pactl get-sink-volume @DEFAULT_SINK@ | grep -oE '[0-9]+%' | head -1; done"]
-                            stdout: SplitParser {
-                                onRead: data => {
-                                    var vol = data.trim().replace('%', '');
-                                    if (vol) {
-                                        audioWidget.volumeLevel = vol;
-                                    }
-                                }
-                            }
+                        PwObjectTracker {
+                            objects: [audioWidget.sink]
                         }
 
-                        Process {
-                            id: initialVolume
-                            command: ["bash", "-c", "pactl get-sink-volume @DEFAULT_SINK@ | grep -oE '[0-9]+%' | head -1"]
-                            stdout: SplitParser {
-                                onRead: data => {
-                                    var vol = data.trim().replace('%', '');
-                                    if (vol) {
-                                        audioWidget.volumeLevel = vol;
-                                    }
-                                }
-                            }
+                        // Bluetooth: connected device, preferring the one picked via bluetooth.py --select
+                        property string btPreferred: ""
+                        readonly property var btDevice: {
+                            const connected = Bluetooth.devices.values.filter(d => d.connected);
+                            return connected.find(d => d.address === btPreferred) || connected[0] || null;
+                        }
+                        readonly property bool btConnected: btDevice !== null
+                        readonly property int btBattery: btDevice && btDevice.batteryAvailable ? Math.round(btDevice.battery * 100) : -1
+                        readonly property string btText: !btDevice ? "" : (btBattery >= 0 ? btBattery + "%" : btDevice.name)
+                        readonly property string btIcon: {
+                            if (btBattery < 0) return "";
+                            if (btBattery >= 90) return "";
+                            if (btBattery >= 60) return "";
+                            if (btBattery >= 40) return "";
+                            if (btBattery >= 10) return "";
+                            return "";
                         }
 
-                        Process {
-                            id: muteStatus
-                            command: ["bash", "-c", "pactl get-sink-mute @DEFAULT_SINK@ | grep -oE 'yes|no'"]
-                            stdout: SplitParser {
-                                onRead: data => {
-                                    audioWidget.muted = (data.trim() === "yes");
-                                    if (audioWidget.isToggling)
-                                        audioWidget.isToggling = false;
-                                }
-                            }
+                        FileView {
+                            path: (Quickshell.env("XDG_CONFIG_HOME") || Quickshell.env("HOME") + "/.config") + "/quickshell/bluetooth.lastdev"
+                            watchChanges: true
+                            onFileChanged: reload()
+                            onLoaded: audioWidget.btPreferred = text().trim()
                         }
 
-                        Timer {
-                            id: muteStatusRefresh
-                            interval: 150
-                            repeat: false
-                            onTriggered: {
-                                muteStatus.running = true;
-                                audioWidget.isToggling = false;
-                            }
-                        }
-
-                        Process {
-                            id: muteToggle
-                            command: []
-                        }
-
-                        Process {
-                            id: launchPavucontrol
-                            command: ["pavucontrol"]
-                        }
-
-                        Process {
-                            id: btProcess
-                            running: true
-                            command: ["python3", Quickshell.shellDir + "/bluetooth.py"]
-                            stdout: SplitParser {
-                                onRead: data => {
-                                    try {
-                                        var parsed = JSON.parse(data);
-                                        audioWidget.btText = parsed.text || "";
-                                        audioWidget.btIcon = parsed.alt || "";
-                                        audioWidget.btConnected = parsed.connected || false;
-                                        audioContainer.btTooltip = parsed.tooltip || "";
-                                    } catch (e) {}
-                                }
-                            }
+                        Binding {
+                            target: audioContainer
+                            property: "btTooltip"
+                            value: !audioWidget.btDevice ? "" : audioWidget.btDevice.name + "\nBattery: " + (audioWidget.btBattery >= 0 ? audioWidget.btBattery + "%" : "unavailable")
                         }
 
                         Process {
                             id: btSelectProcess
                             command: ["python3", Quickshell.shellDir + "/bluetooth.py", "--select"]
-                        }
-
-                        Component.onCompleted: {
-                            initialVolume.running = true;
-                            muteStatus.running = true;
                         }
 
                         // Volume Section
@@ -722,7 +741,7 @@ ShellRoot {
 
                                 Text {
                                     id: volumeText
-                                    text: audioWidget.volumeLevel ? audioWidget.volumeLevel + "%" : "--"
+                                    text: audioWidget.volumePercent >= 0 ? audioWidget.volumePercent + "%" : "--"
                                     color: Colors.text
                                     font.pixelSize: 16
                                     font.family: globals.fontFamily
@@ -737,17 +756,12 @@ ShellRoot {
                                 cursorShape: Qt.PointingHandCursor
                                 hoverEnabled: true
 
-                                onClicked: {
+                                onClicked: mouse => {
                                     if (mouse.button === Qt.RightButton) {
-                                        if (audioWidget.isToggling)
-                                            return;
-                                        audioWidget.isToggling = true;
-                                        muteToggle.command = ["bash", "-c", "pactl set-sink-mute @DEFAULT_SINK@ toggle"];
-                                        muteToggle.running = true;
-                                        audioWidget.muted = !audioWidget.muted;
-                                        muteStatusRefresh.start();
+                                        if (audioWidget.sink && audioWidget.sink.audio)
+                                            audioWidget.sink.audio.muted = !audioWidget.sink.audio.muted;
                                     } else {
-                                        launchPavucontrol.running = true;
+                                        Quickshell.execDetached(["pavucontrol"]);
                                     }
                                 }
 
@@ -846,7 +860,7 @@ ShellRoot {
                         // Date
                         Text {
                             id: timeText
-                            text: panel.capitalize((new Date()).toLocaleString(Qt.locale("it_IT"), "dddd dd/MM/yy"))
+                            text: panel.capitalize(clock.date.toLocaleString(Qt.locale("it_IT"), "dddd dd/MM/yy"))
                             color: Colors.text
                             font.pixelSize: 16
                             font.family: globals.fontFamily
@@ -877,7 +891,7 @@ ShellRoot {
 
                             Text {
                                 id: timeHour
-                                text: (new Date()).toLocaleString(Qt.locale("it_IT"), "HH:mm:ss")
+                                text: clock.date.toLocaleString(Qt.locale("it_IT"), "HH:mm:ss")
                                 color: Colors.text
                                 font.pixelSize: 16
                                 font.family: globals.fontFamily
@@ -890,8 +904,7 @@ ShellRoot {
                         anchors.fill: parent
                         cursorShape: Qt.PointingHandCursor
                         onClicked: {
-                            console.log("Clock clicked, spawning calendar terminal");
-                            calProcess.running = true;
+                            Quickshell.execDetached(["alacritty", "-e", "sh", "-c", "cal; read"]);
                         }
                         hoverEnabled: true
                         onEntered: clockArea.opacity = 0.8

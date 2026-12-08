@@ -6,7 +6,7 @@ local mainMod = "SUPER"
 hl.bind(mainMod .. " + R", hl.dsp.submap("reload"))
 
 hl.define_submap("reload", function()
-    hl.bind("w", hl.dsp.exec_cmd("killall qs && hyprctl dispatch exec " .. status_bar))
+    hl.bind("w", hl.dsp.exec_cmd("pkill -x quickshell; " .. status_bar))
     hl.bind("w", hl.dsp.submap("reset"))
     hl.bind("escape", hl.dsp.submap("reset"))
 end)

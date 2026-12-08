@@ -8,7 +8,8 @@ import os
 
 # --- Configuration ---
 MENU_COMMAND = "fuzzel -d"
-TEMP_FILE = "/tmp/waybar_network_selected_interface.tmp"
+TEMP_FILE = os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "quickshell_network_selected_interface")
+INFO_REFRESH = 30  # seconds between nmcli lookups for the tooltip
 # ---------------------
 
 
@@ -304,7 +305,7 @@ def get_active_ssid(interface):
     """Returns the SSID of the connected Wi-Fi network or None."""
     try:
         result = subprocess.run(
-            ["nmcli", "-t", "-f", "ACTIVE,SSID", "dev", "wifi", "list", "ifname", interface],
+            ["nmcli", "-t", "-f", "ACTIVE,SSID", "dev", "wifi", "list", "ifname", interface, "--rescan", "no"],
             capture_output=True,
             text=True,
             check=True
@@ -348,6 +349,8 @@ def main():
 
     target_interface = None
     last_io = None
+    info_line = ""       # cached SSID / connection name for the tooltip
+    info_time = 0.0
 
     while True:
         try:
@@ -361,6 +364,7 @@ def main():
 
             if current_target != target_interface:
                 target_interface = current_target
+                info_time = 0.0  # force tooltip info refresh
                 all_io = psutil.net_io_counters(pernic=True)
                 if target_interface in all_io:
                     last_io = all_io[target_interface]
@@ -390,18 +394,23 @@ def main():
             icon = "" # Default Plug icon
             css_class = "ethernet"
             
-            if is_wifi(target_interface):
+            wifi = is_wifi(target_interface)
+            if wifi:
                 icon = "" # Wi-Fi icon
                 css_class = "wifi"
-                ssid = get_active_ssid(target_interface)
-                if ssid:
-                    tooltip += f"\nSSID: {ssid}"
-            else:
-                # Wired or other: show active connection name
-                conn_name = get_active_connection_name(target_interface)
-                if conn_name:
-                    tooltip += f"\nConnected to: {conn_name}"
-            
+
+            # nmcli is slow-ish: only refresh SSID / connection name periodically
+            if time.monotonic() - info_time > INFO_REFRESH:
+                info_time = time.monotonic()
+                if wifi:
+                    ssid = get_active_ssid(target_interface)
+                    info_line = f"SSID: {ssid}" if ssid else ""
+                else:
+                    conn_name = get_active_connection_name(target_interface)
+                    info_line = f"Connected to: {conn_name}" if conn_name else ""
+            if info_line:
+                tooltip += f"\n{info_line}"
+
             output = {
                 "text": f" {download_speed}  {upload_speed}",
                 "tooltip": tooltip,
