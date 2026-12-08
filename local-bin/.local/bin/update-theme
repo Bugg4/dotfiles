@@ -1,9 +1,47 @@
-#!/usr/bin/env bash 
+#!/usr/bin/env bash
+# update-theme [WALLPAPER]
+#
+# Generates every color file from the wallust templates
+# (wallust/.config/wallust/templates) and applies the wallpaper.
+# The generated files are not tracked in git; run this after a fresh install.
+#
+# Without an argument, the last wallpaper used is reapplied.
 
-wp=$(realpath $1)
+set -euo pipefail
 
-hyprctl hyprpaper wallpaper ", $wp, cover"
-wallust run $wp
-killall waybar
-waybar &
-notify-send -t 2000 -i $wp "Theme updated" "The theme has been successfully updated to $wp."
+state_dir="${XDG_STATE_HOME:-$HOME/.local/state}/update-theme"
+state_file="$state_dir/wallpaper"
+wallust_conf="${XDG_CONFIG_HOME:-$HOME/.config}/wallust/wallust.toml"
+
+if [ $# -ge 1 ]; then
+    wp=$(realpath "$1")
+elif [ -f "$state_file" ]; then
+    wp=$(cat "$state_file")
+else
+    echo "usage: $(basename "$0") WALLPAPER   (no previous wallpaper saved)" >&2
+    exit 1
+fi
+[ -f "$wp" ] || { echo "Wallpaper not found: $wp" >&2; exit 1; }
+
+mkdir -p "$state_dir"
+printf '%s\n' "$wp" > "$state_file"
+
+# wallust doesn't create missing target directories (e.g. on a fresh install)
+grep -oP "^[^#]*target\s*=\s*'\K[^']+" "$wallust_conf" | while read -r target; do
+    mkdir -p "$(dirname "${target/#\~/$HOME}")"
+done
+
+wallust run "$wp"
+
+# Apply to running programs (Quickshell reloads Colors.qml by itself)
+if pgrep -x hyprpaper >/dev/null; then
+    hyprctl hyprpaper wallpaper ", $wp, cover" >/dev/null
+fi
+if pgrep -x Hyprland >/dev/null; then
+    hyprctl reload >/dev/null
+fi
+if pgrep -x dunst >/dev/null; then
+    pkill -x dunst   # restarted on the next notification (D-Bus activation)
+fi
+
+notify-send -t 2000 -i "$wp" "Theme updated" "Theme generated from $(basename "$wp")." 2>/dev/null || true

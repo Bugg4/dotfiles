@@ -25,7 +25,8 @@ color_space = "lchmixed"
 # harddark - harddark16 - harddarkcomp - harddarkcomp16
 # softdark - softdark16 - softdarkcomp - softdarkcomp16
 # softlight - softlight16 - softlightcomp - softlightcomp16
-palette = "dark"
+# wallust 4: dark/light moved from `palette` to `style` (palette is now the algorithm)
+style = "dark"
 saturation = 60
 threshold = 10
 
@@ -52,9 +53,7 @@ hyprland = { template = 'hyprland.wallust', target = '~/.config/hypr/hyprland_co
 hyprpaper = { template = 'hyprpaper.wallust', target = '~/.config/hypr/hyprpaper.conf' }
 alacritty = { template = 'alacritty.wallust', target = '~/.config/alacritty/alacritty.colors.toml' }
 dunst = { template = 'dunst.wallust', target = '~/.config/dunst/dunstrc' }
-waybar = { template = 'waybar.wallust', target = '~/.config/waybar/waybar.colors.css' }
 ghostty = { template = 'ghostty.wallust', target = '~/.config/ghostty/ghostty.colors.conf' }
 fuzzel = { template = 'fuzzel.wallust', target = '~/.config/fuzzel/fuzzel.colors.ini' }
 micro = { template = 'micro.wallust', target = '~/.config/micro/colorschemes/wallust-generated.micro' }
-rofi = { template = 'rofi.wallust', target = '~/.config/rofi/rofi.colors.rasi' }
 quickshell = { template = 'quickshell.wallust', target = '~/.config/quickshell/Colors.qml' }
