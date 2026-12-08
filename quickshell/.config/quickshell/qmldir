@@ -1,1 +1,5 @@
 singleton Colors 1.0 Colors.qml
+singleton Style 1.0 Style.qml
+BarModule 1.0 BarModule.qml
+Separator 1.0 Separator.qml
+Tooltip 1.0 Tooltip.qml

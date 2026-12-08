@@ -415,7 +415,9 @@ def main():
                 "text": f" {download_speed}  {upload_speed}",
                 "tooltip": tooltip,
                 "class": css_class,
-                "alt": icon
+                "alt": icon,
+                "down": download_speed.strip(),
+                "up": upload_speed.strip(),
             }
             print(json.dumps(output), flush=True)
 
