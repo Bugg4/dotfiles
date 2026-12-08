@@ -46,13 +46,22 @@ install_packages() {
 link_packages() {
     command -v stow >/dev/null || { echo "stow is not installed" >&2; exit 1; }
     info "Linking dotfiles into $HOME"
-    local pkg
+    local pkg failed=()
     # Only folders tracked by git, so untracked experiments are never linked
     for pkg in $(git ls-files | cut -d/ -f1 | sort -u); do
         [ -d "$pkg" ] || continue
         [[ " ${NOT_PACKAGES[*]} " == *" $pkg "* ]] && continue
-        stow --restow --target="$HOME" "$pkg" && echo "  $pkg"
+        if stow --restow --target="$HOME" "$pkg"; then
+            echo "  $pkg"
+        else
+            failed+=("$pkg")
+        fi
     done
+    if [ ${#failed[@]} -gt 0 ]; then
+        info "Not linked (real files already in \$HOME, see warnings above): ${failed[*]}"
+        info "Compare them with the repo, then move them away or run: stow --adopt <pkg>"
+        return 1
+    fi
 }
 
 install_git_hook() {
