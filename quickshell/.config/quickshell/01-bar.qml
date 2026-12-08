@@ -506,6 +506,89 @@ ShellRoot {
                     anchors.verticalCenter: parent.verticalCenter
                 }
 
+                // Blue light filter (hyprsunset), only visible when enabled
+                Item {
+                    id: sunsetWidget
+                    visible: enabled_
+                    width: sunsetRow.implicitWidth
+                    height: 40
+                    anchors.verticalCenter: parent.verticalCenter
+
+                    property bool enabled_: false
+                    property int temperature: 0
+
+                    function parseStatus(raw) {
+                        var parts = (raw || "").trim().split(" ");
+                        sunsetWidget.enabled_ = parts[0] === "on";
+                        sunsetWidget.temperature = parseInt(parts[1]) || 0;
+                    }
+
+                    // Status file written by ~/.local/bin/hyprsunset-ctl
+                    FileView {
+                        id: sunsetStatus
+                        path: Quickshell.env("XDG_RUNTIME_DIR") + "/hyprsunset-status"
+                        watchChanges: true
+                        onFileChanged: reload()
+                        onLoaded: sunsetWidget.parseStatus(text())
+                        onLoadFailed: sunsetWidget.enabled_ = false
+                    }
+
+                    Process {
+                        id: sunsetCtl
+                        property string action: "status"
+                        command: ["hyprsunset-ctl", action]
+                    }
+
+                    function run(action) {
+                        sunsetCtl.action = action;
+                        sunsetCtl.running = true;
+                    }
+
+                    Component.onCompleted: run("status")
+
+                    Row {
+                        id: sunsetRow
+                        spacing: 5
+                        anchors.verticalCenter: parent.verticalCenter
+
+                        Text {
+                            text: "󰖔"
+                            color: Colors.accent
+                            font.pixelSize: 20
+                            font.family: globals.iconFont
+                            anchors.verticalCenter: parent.verticalCenter
+                        }
+
+                        Text {
+                            text: sunsetWidget.temperature + "K"
+                            color: Colors.text
+                            font.pixelSize: 16
+                            font.family: globals.fontFamily
+                            anchors.verticalCenter: parent.verticalCenter
+                        }
+                    }
+
+                    // Click: toggle off, scroll: adjust temperature
+                    MouseArea {
+                        anchors.fill: parent
+                        cursorShape: Qt.PointingHandCursor
+                        hoverEnabled: true
+                        onClicked: sunsetWidget.run("toggle")
+                        onWheel: wheel => sunsetWidget.run(wheel.angleDelta.y > 0 ? "up" : "down")
+                        onEntered: sunsetRow.opacity = 0.6
+                        onExited: sunsetRow.opacity = 1.0
+                    }
+                }
+
+                // Separator (hidden together with the hyprsunset widget)
+                Rectangle {
+                    visible: sunsetWidget.visible
+                    width: 2
+                    height: 30
+                    color: Colors.separator
+                    anchors.verticalCenter: parent.verticalCenter
+                }
+
                 // Audio (Volume)
                 Item {
                     id: audioContainer

@@ -1,0 +1,81 @@
+#!/bin/sh
+# Control hyprsunset via IPC.
+#   hyprsunset-ctl start [K]  start hyprsunset (default 4500K) if not running
+#   hyprsunset-ctl toggle     toggle filter on/off (restores last temperature)
+#   hyprsunset-ctl up|down    cooler/warmer by STEP K (re-enables if off)
+#   hyprsunset-ctl status     refresh the status file
+#
+# Status is written to $XDG_RUNTIME_DIR/hyprsunset-status as "on <K>" or "off"
+# (read by the quickshell bar).
+
+STEP=250
+MIN=1000
+MAX=6500
+DEFAULT=4500
+rt="${XDG_RUNTIME_DIR:-/tmp}"
+state="$rt/hyprsunset-off"
+status_file="$rt/hyprsunset-status"
+
+running() { pgrep -x hyprsunset >/dev/null; }
+
+current() { hyprctl hyprsunset temperature 2>/dev/null; }
+
+write_status() {
+    if running && [ ! -f "$state" ]; then
+        t=$(current)
+        case "$t" in ''|*[!0-9]*) echo off ;; *) echo "on $t" ;; esac
+    else
+        echo off
+    fi > "$status_file.tmp" && mv "$status_file.tmp" "$status_file"
+}
+
+ensure_running() {
+    running && return
+    rm -f "$state"
+    hyprctl dispatch "hl.dsp.exec_cmd(\"hyprsunset -t ${1:-$DEFAULT}\")" >/dev/null
+    # wait for the IPC socket to come up
+    i=0
+    while [ $i -lt 50 ] && ! current | grep -q '^[0-9]'; do
+        sleep 0.1; i=$((i + 1))
+    done
+}
+
+set_temp() {
+    t=$1
+    [ "$t" -lt "$MIN" ] && t=$MIN
+    [ "$t" -gt "$MAX" ] && t=$MAX
+    hyprctl hyprsunset temperature "$t" >/dev/null
+    rm -f "$state"
+}
+
+base() { if [ -f "$state" ]; then cat "$state"; else current; fi; }
+
+case "$1" in
+    start)
+        ensure_running "$2"
+        ;;
+    toggle)
+        ensure_running
+        if [ -f "$state" ]; then
+            set_temp "$(cat "$state")"
+        else
+            current > "$state"
+            hyprctl hyprsunset identity >/dev/null
+        fi
+        ;;
+    up)   # cooler / less filter
+        ensure_running
+        set_temp $(( $(base) + STEP ))
+        ;;
+    down) # warmer / more filter
+        ensure_running
+        set_temp $(( $(base) - STEP ))
+        ;;
+    status) ;;
+    *)
+        echo "usage: $(basename "$0") start [K]|toggle|up|down|status" >&2
+        exit 1
+        ;;
+esac
+
+write_status
