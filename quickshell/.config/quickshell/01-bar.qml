@@ -8,6 +8,7 @@ import Quickshell.Hyprland
 import Quickshell.Io
 import Quickshell.Widgets
 import QtQuick
+import QtQuick.Effects
 
 ShellRoot {
     PanelWindow {
@@ -355,6 +356,14 @@ ShellRoot {
 
                             IconImage {
                                 implicitSize: Style.iconSize
+
+                                // Recolor known dark monochrome icons so they show on the dark bar
+                                layer.enabled: Style.monoTrayIcons.includes(trayItem.modelData.id)
+                                layer.effect: MultiEffect {
+                                    brightness: 1.0
+                                    colorization: 1.0
+                                    colorizationColor: Colors.text
+                                }
                                 source: {
                                     // Some apps (e.g. Steam) pass an icon theme path; load the file directly
                                     const icon = trayItem.modelData.icon;

@@ -12,4 +12,8 @@ QtObject {
     readonly property int barHeight: 40
     readonly property int padding: 10
     readonly property int radius: 8
+
+    // Tray items (by id) whose monochrome icons are drawn dark; recolored to Colors.text.
+    // qt6ct reports no light/dark scheme, so these apps fall back to their light-theme icons.
+    readonly property var monoTrayIcons: ["qBittorrent"]
 }
