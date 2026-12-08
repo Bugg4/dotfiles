@@ -2,7 +2,7 @@
 -- MOUSE ACCELERATION PROFILE (AUTOMATICALLY GENERATED)
 -- =======================================================================================
 -- Generated on:  2026-05-17
--- Command:       /home/marco/dotfiles/mybin/accel --device-dpi 1600 --screen-dpi 157 --screen-scaling-factor 1.5 --sample-point-count 20 --sensitivity-factor 5 --output-file /home/marco/dotfiles/hyprland/.config/hypr/hyprland_mouse.lua
+-- Command:       ~/.local/bin/accel --device-dpi 1600 --screen-dpi 157 --screen-scaling-factor 1.5 --sample-point-count 20 --sensitivity-factor 5 --output-file ~/.config/hypr/hyprland_mouse.lua
 --
 -- Input & Generation Settings:
 --   Device Name:        ione-usb-gaming-mouse-2

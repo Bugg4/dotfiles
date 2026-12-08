@@ -7,13 +7,13 @@ set -euo pipefail
 # moved/renamed on disk. Run this AFTER moving the directory.
 #
 # Usage:
-#   ./migrate-project-path.sh /home/marco/OLMEDO-FLOTTA /home/marco/OLMEDO/WEB
+#   ./migrate-project-path.sh ~/old/project/path ~/new/project/path
 
 if [ $# -ne 2 ]; then
   echo "Usage: $0 <old-path> <new-path>"
   echo ""
   echo "Example:"
-  echo "  $0 /home/marco/OLMEDO-FLOTTA /home/marco/OLMEDO/WEB"
+  echo "  $0 ~/old/project/path ~/new/project/path"
   exit 1
 fi
 

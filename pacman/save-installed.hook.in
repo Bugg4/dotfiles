@@ -1,3 +1,5 @@
+# Template: install.sh renders this into /etc/pacman.d/hooks/save-installed.hook,
+# replacing @USER@ and @DOTFILES@. Edit here, then run: ./install.sh pacman-hook
 [Trigger]
 Operation = Install
 Operation = Remove
@@ -7,4 +9,4 @@ Target = *
 [Action]
 Description = Save and commit list of installed packages
 When = PostTransaction
-Exec = /bin/sh -c 'pacman -Qqe > /home/marco/dotfiles/pacman/installed.list && cd /home/marco/dotfiles && sudo -u marco git add pacman/installed.list > /dev/null && sudo -u marco git commit -m "Update installed packages list" > /dev/null'
+Exec = /bin/sh -c 'pacman -Qqe > "@DOTFILES@/pacman/installed.list" && cd "@DOTFILES@" && sudo -u @USER@ git add pacman/installed.list > /dev/null && sudo -u @USER@ git commit -m "Update installed packages list" > /dev/null'
